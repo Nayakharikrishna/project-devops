@@ -135,6 +135,35 @@ pipeline {
                 '''
             }
         }
+
+        stage('Push Image to Amazon ECR') {
+            steps {
+                sh '''
+                    set -eu
+
+                    AWS_REGION="us-east-1"
+                    AWS_ACCOUNT_ID="447267488472"
+                    ECR_REPOSITORY="devops-pulse"
+                    ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+
+                    echo "Authenticating with Amazon ECR..."
+
+                    aws ecr get-login-password --region "$AWS_REGION" \
+                        | docker login --username AWS --password-stdin "$ECR_REGISTRY"
+
+                    echo "Tagging Docker image..."
+
+                    docker tag "${IMAGE_NAME}:${BUILD_NUMBER}" \
+                        "${ECR_REGISTRY}/${ECR_REPOSITORY}:${BUILD_NUMBER}"
+
+                    echo "Pushing image to Amazon ECR..."
+
+                    docker push "${ECR_REGISTRY}/${ECR_REPOSITORY}:${BUILD_NUMBER}"
+
+                    echo "Image successfully pushed to Amazon ECR"
+                '''
+            }
+        }
     }
 
     post {
