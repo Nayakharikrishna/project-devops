@@ -58,6 +58,17 @@ pipeline {
             }
         }
 
+	stage('Trivy Image Scan') {
+            steps {
+                sh '''
+                    trivy image \
+                        --exit-code 1 \
+                        --severity HIGH,CRITICAL \
+                        ${IMAGE_NAME}:${BUILD_NUMBER}
+                '''
+            }
+        }
+
         stage('Container Health Validation') {
             steps {
                 sh '''
