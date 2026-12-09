@@ -32,7 +32,11 @@ pipeline {
         stage('Unit Tests') {
             steps {
                 sh '''
-                    PYTHONPATH=application .venv/bin/python -m pytest -v application/tests/
+                    PYTHONPATH=application .venv/bin/python -m pytest \
+                        --cov=application \
+                        --cov-report=term-missing \
+                        --cov-report=xml:coverage.xml \
+                        -v application/tests/
                 '''
             }
         }
@@ -48,7 +52,8 @@ pipeline {
                                 -Dsonar.projectKey=DevOps-Pulse \
                                 -Dsonar.projectName='DevOps Pulse' \
                                 -Dsonar.sources=application \
-                                -Dsonar.tests=application/tests \
+                                -Dsonar.tests=application/tests i\
+				-Dsonar.python.coverage.reportPaths=coverage.xml \
                                 -Dsonar.exclusions=application/tests/**,**/__pycache__/** \
                                 -Dsonar.sourceEncoding=UTF-8
                         """

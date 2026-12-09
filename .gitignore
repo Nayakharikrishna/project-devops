@@ -7,3 +7,8 @@ __pycache__/
 *.log
 .idea/
 .vscode/
+# Python test coverage
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
