@@ -1,0 +1,130 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        skipDefaultCheckout(true)
+    }
+
+    parameters {
+        booleanParam(
+            name: 'RUN_PLAN',
+            defaultValue: false,
+            description: 'Run Terraform plan against AWS'
+        )
+
+        booleanParam(
+            name: 'DEPLOY_INFRA',
+            defaultValue: false,
+            description: 'Apply Terraform infrastructure changes'
+        )
+    }
+
+    environment {
+        AWS_DEFAULT_REGION = 'us-east-1'
+        TF_DIR = 'terraform/envs/dev'
+        TF_IN_AUTOMATION = 'true'
+        TF_INPUT = 'false'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Terraform Format Check') {
+            steps {
+                sh 'terraform fmt -check -recursive terraform/'
+            }
+        }
+
+        stage('Terraform Init') {
+            steps {
+                dir("${TF_DIR}") {
+                    sh 'terraform init -input=false -lockfile=readonly'
+                }
+            }
+        }
+
+        stage('Terraform Validate') {
+            steps {
+                dir("${TF_DIR}") {
+                    sh 'terraform validate'
+                }
+            }
+        }
+
+        stage('Terraform Security Scan') {
+            steps {
+                sh '''
+                    trivy config \
+                        --severity HIGH,CRITICAL \
+                        --exit-code 1 \
+                        terraform/
+                '''
+            }
+        }
+
+        stage('Terraform Plan') {
+            when {
+                expression {
+                    params.RUN_PLAN || params.DEPLOY_INFRA
+                }
+            }
+
+            steps {
+                dir("${TF_DIR}") {
+                    sh 'terraform plan -input=false -out=tfplan'
+                }
+            }
+        }
+
+        stage('Manual Approval') {
+            when {
+                expression {
+                    params.DEPLOY_INFRA
+                }
+            }
+
+            steps {
+                timeout(time: 15, unit: 'MINUTES') {
+                    input message: 'Approve AWS infrastructure deployment?',
+                          ok: 'Deploy Infrastructure'
+                }
+            }
+        }
+
+        stage('Terraform Apply') {
+            when {
+                expression {
+                    params.DEPLOY_INFRA
+                }
+            }
+
+            steps {
+                dir("${TF_DIR}") {
+                    sh 'terraform apply -input=false tfplan'
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Infrastructure pipeline completed successfully.'
+        }
+
+        failure {
+            echo 'Infrastructure pipeline failed. Check console logs.'
+        }
+
+        always {
+            dir("${TF_DIR}") {
+                sh 'rm -f tfplan'
+            }
+        }
+    }
+}
