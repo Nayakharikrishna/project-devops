@@ -6,53 +6,56 @@ metadata:
   labels:
     app: devops-pulse
 spec:
-  replicas: 2
   revisionHistoryLimit: 5
-
   selector:
     matchLabels:
       app: devops-pulse
-
   strategy:
     type: RollingUpdate
     rollingUpdate:
       maxSurge: 1
       maxUnavailable: 0
-
   template:
     metadata:
       labels:
         app: devops-pulse
     spec:
       automountServiceAccountToken: false
-
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: devops-pulse
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: devops-pulse
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
-
       containers:
         - name: devops-pulse
           image: 447267488472.dkr.ecr.us-east-1.amazonaws.com/devops-pulse:IMAGE_TAG
           imagePullPolicy: IfNotPresent
-
           ports:
             - name: http
               containerPort: 8000
-
           env:
             - name: APP_ENV
               value: production
-
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
               drop:
                 - ALL
-
           resources:
             requests:
               cpu: 100m
@@ -60,32 +63,27 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
-
           startupProbe:
             httpGet:
               path: /health
               port: http
             periodSeconds: 5
             failureThreshold: 12
-
           readinessProbe:
             httpGet:
               path: /ready
               port: http
             periodSeconds: 5
             failureThreshold: 3
-
           livenessProbe:
             httpGet:
               path: /health
               port: http
             periodSeconds: 10
             failureThreshold: 3
-
           volumeMounts:
             - name: tmp
               mountPath: /tmp
-
       volumes:
         - name: tmp
           emptyDir: {}
