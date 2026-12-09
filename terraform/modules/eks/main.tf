@@ -1,3 +1,7 @@
+# EKS 1.28+ provides default envelope encryption using AWS-owned KMS keys.
+# Customer-managed KMS keys are not required for this dev environment.
+# Reference: https://docs.aws.amazon.com/eks/latest/userguide/envelope-encryption.html
+#trivy:ignore:AWS-0039
 resource "aws_eks_cluster" "main" {
   name     = var.cluster_name
   role_arn = var.cluster_role_arn
@@ -6,7 +10,7 @@ resource "aws_eks_cluster" "main" {
   vpc_config {
     subnet_ids              = var.private_subnet_ids
     endpoint_private_access = true
-    endpoint_public_access  = true
+    endpoint_public_access  = false
   }
 
   access_config {
