@@ -62,6 +62,12 @@ pipeline {
             }
         }
 
+        stage('Rollback Script Validation') {
+            steps {
+                sh 'bash -n scripts/verify-rollout.sh'
+            }
+        }
+
         stage('Verify ECR Image') {
             when {
                 expression { params.DEPLOY_APP }
@@ -85,13 +91,11 @@ pipeline {
                         --query 'imageDetails[0].imageDigest' \
                         --output text)
 
-                    case "$IMAGE_DIGEST" in
-                        sha256:*) ;;
-                        *)
-                            echo "Invalid image digest"
-                            exit 1
-                            ;;
-                    esac
+                    if ! printf '%s' "$IMAGE_DIGEST" | \
+                        grep -Eq '^sha256:[a-f0-9]{64}$'; then
+                        echo "Invalid image digest"
+                        exit 1
+                    fi
 
                     printf '%s' "$IMAGE_DIGEST" > .image-digest
 
@@ -134,6 +138,55 @@ pipeline {
             }
         }
 
+        stage('Capture Previous Revision') {
+            when {
+                expression { params.DEPLOY_APP }
+            }
+
+            steps {
+                sh '''
+                    set -eu
+
+                    export KUBECONFIG="$WORKSPACE/.kubeconfig"
+
+                    kubectl apply -f "$K8S_DIR/namespace.yaml"
+
+                    EXISTING_DEPLOYMENT=$(kubectl get deployment devops-pulse \
+                        -n "$K8S_NAMESPACE" \
+                        --ignore-not-found \
+                        -o name)
+
+                    if [ -n "$EXISTING_DEPLOYMENT" ]; then
+
+                        echo "Checking existing deployment health"
+
+                        kubectl rollout status deployment/devops-pulse \
+                            -n "$K8S_NAMESPACE" \
+                            --timeout=300s
+
+                        PREVIOUS_REVISION=$(kubectl get deployment devops-pulse \
+                            -n "$K8S_NAMESPACE" \
+                            -o 'go-template={{index .metadata.annotations "deployment.kubernetes.io/revision"}}')
+
+                        case "$PREVIOUS_REVISION" in
+                            ''|*[!0-9]*)
+                                echo "Unable to capture valid revision"
+                                exit 1
+                                ;;
+                        esac
+
+                        echo "Previous revision: $PREVIOUS_REVISION"
+
+                    else
+                        PREVIOUS_REVISION=""
+                        echo "First deployment: No previous revision available."
+                    fi
+
+                    printf '%s' "$PREVIOUS_REVISION" > .previous-revision
+                '''
+            }
+        }
+
         stage('Deploy Application') {
             when {
                 expression { params.DEPLOY_APP }
@@ -157,8 +210,6 @@ pipeline {
                         "s|image: .*:IMAGE_TAG|image: ${IMAGE_URI}|" \
                         rendered-manifests/deployment.yaml
 
-                    kubectl apply -f rendered-manifests/namespace.yaml
-
                     kubectl apply \
                         --dry-run=server \
                         -f rendered-manifests/
@@ -168,7 +219,7 @@ pipeline {
             }
         }
 
-        stage('Verify Deployment') {
+        stage('Verify Deployment and Rollback') {
             when {
                 expression { params.DEPLOY_APP }
             }
@@ -179,10 +230,12 @@ pipeline {
 
                     export KUBECONFIG="$WORKSPACE/.kubeconfig"
 
-                    kubectl rollout status \
-                        deployment/devops-pulse \
-                        -n "$K8S_NAMESPACE" \
-                        --timeout=300s
+                    PREVIOUS_REVISION=$(cat .previous-revision)
+
+                    bash scripts/verify-rollout.sh \
+                        "$K8S_NAMESPACE" \
+                        "devops-pulse" \
+                        "$PREVIOUS_REVISION"
 
                     kubectl get pods,svc,ingress,hpa,pdb \
                         -n "$K8S_NAMESPACE"
@@ -197,13 +250,13 @@ pipeline {
         }
 
         failure {
-            echo 'CD pipeline failed. Review logs before retrying.'
+            echo 'CD pipeline failed. Review deployment and rollback logs.'
         }
 
         always {
             sh '''
                 rm -rf rendered-manifests
-                rm -f .kubeconfig .image-digest
+                rm -f .kubeconfig .image-digest .previous-revision
             '''
         }
     }
