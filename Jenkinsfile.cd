@@ -1,0 +1,210 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        skipDefaultCheckout(true)
+    }
+
+    parameters {
+        string(
+            name: 'IMAGE_TAG',
+            defaultValue: '',
+            description: 'Existing ECR image tag from CI pipeline'
+        )
+
+        booleanParam(
+            name: 'DEPLOY_APP',
+            defaultValue: false,
+            description: 'Deploy application to Amazon EKS'
+        )
+    }
+
+    environment {
+        AWS_DEFAULT_REGION = 'us-east-1'
+        AWS_ACCOUNT_ID = '447267488472'
+        ECR_REPOSITORY = 'devops-pulse'
+        EKS_CLUSTER_NAME = 'devops-pulse-eks'
+        K8S_NAMESPACE = 'devops-pulse'
+        K8S_VERSION = '1.33.0'
+        K8S_DIR = 'kubernetes'
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Kubernetes Schema Validation') {
+            steps {
+                sh '''
+                    kubeconform \
+                        -strict \
+                        -summary \
+                        -kubernetes-version "$K8S_VERSION" \
+                        "$K8S_DIR"
+                '''
+            }
+        }
+
+        stage('Kubernetes Security Scan') {
+            steps {
+                sh '''
+                    trivy config \
+                        --severity HIGH,CRITICAL \
+                        --exit-code 1 \
+                        "$K8S_DIR"
+                '''
+            }
+        }
+
+        stage('Verify ECR Image') {
+            when {
+                expression { params.DEPLOY_APP }
+            }
+
+            steps {
+                sh '''
+                    set -eu
+
+                    case "$IMAGE_TAG" in
+                        ''|*[!0-9]*)
+                            echo "Provide a valid numeric CI build tag"
+                            exit 1
+                            ;;
+                    esac
+
+                    IMAGE_DIGEST=$(aws ecr describe-images \
+                        --registry-id "$AWS_ACCOUNT_ID" \
+                        --repository-name "$ECR_REPOSITORY" \
+                        --image-ids imageTag="$IMAGE_TAG" \
+                        --query 'imageDetails[0].imageDigest' \
+                        --output text)
+
+                    case "$IMAGE_DIGEST" in
+                        sha256:*) ;;
+                        *)
+                            echo "Invalid image digest"
+                            exit 1
+                            ;;
+                    esac
+
+                    printf '%s' "$IMAGE_DIGEST" > .image-digest
+
+                    echo "Verified image: $IMAGE_DIGEST"
+                '''
+            }
+        }
+
+        stage('Manual Deployment Approval') {
+            when {
+                expression { params.DEPLOY_APP }
+            }
+
+            steps {
+                timeout(time: 15, unit: 'MINUTES') {
+                    input message: "Deploy image tag ${params.IMAGE_TAG} to EKS?",
+                          ok: 'Approve Deployment'
+                }
+            }
+        }
+
+        stage('Configure EKS Access') {
+            when {
+                expression { params.DEPLOY_APP }
+            }
+
+            steps {
+                sh '''
+                    set -eu
+
+                    aws eks update-kubeconfig \
+                        --region "$AWS_DEFAULT_REGION" \
+                        --name "$EKS_CLUSTER_NAME" \
+                        --kubeconfig "$WORKSPACE/.kubeconfig"
+
+                    kubectl \
+                        --kubeconfig "$WORKSPACE/.kubeconfig" \
+                        get namespaces
+                '''
+            }
+        }
+
+        stage('Deploy Application') {
+            when {
+                expression { params.DEPLOY_APP }
+            }
+
+            steps {
+                sh '''
+                    set -eu
+
+                    export KUBECONFIG="$WORKSPACE/.kubeconfig"
+
+                    IMAGE_DIGEST=$(cat .image-digest)
+
+                    IMAGE_URI="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com/${ECR_REPOSITORY}@${IMAGE_DIGEST}"
+
+                    mkdir -p rendered-manifests
+
+                    cp "$K8S_DIR"/*.yaml rendered-manifests/
+
+                    sed -i \
+                        "s|image: .*:IMAGE_TAG|image: ${IMAGE_URI}|" \
+                        rendered-manifests/deployment.yaml
+
+                    kubectl apply -f rendered-manifests/namespace.yaml
+
+                    kubectl apply \
+                        --dry-run=server \
+                        -f rendered-manifests/
+
+                    kubectl apply -f rendered-manifests/
+                '''
+            }
+        }
+
+        stage('Verify Deployment') {
+            when {
+                expression { params.DEPLOY_APP }
+            }
+
+            steps {
+                sh '''
+                    set -eu
+
+                    export KUBECONFIG="$WORKSPACE/.kubeconfig"
+
+                    kubectl rollout status \
+                        deployment/devops-pulse \
+                        -n "$K8S_NAMESPACE" \
+                        --timeout=300s
+
+                    kubectl get pods,svc,ingress,hpa,pdb \
+                        -n "$K8S_NAMESPACE"
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Application CD pipeline completed successfully.'
+        }
+
+        failure {
+            echo 'CD pipeline failed. Review logs before retrying.'
+        }
+
+        always {
+            sh '''
+                rm -rf rendered-manifests
+                rm -f .kubeconfig .image-digest
+            '''
+        }
+    }
+}
