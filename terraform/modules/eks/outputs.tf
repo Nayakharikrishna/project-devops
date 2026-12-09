@@ -36,3 +36,8 @@ output "node_group_arn" {
   description = "EKS managed node group ARN"
   value       = aws_eks_node_group.main.arn
 }
+
+output "cluster_security_group_id" {
+  description = "Security group ID created by EKS for the cluster"
+  value       = aws_eks_cluster.main.vpc_config[0].cluster_security_group_id
+}

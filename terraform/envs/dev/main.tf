@@ -61,3 +61,17 @@ module "security" {
   environment  = local.environment
   vpc_id       = module.vpc.vpc_id
 }
+
+module "peering" {
+  source = "../../modules/peering"
+
+  project_name                  = local.project_name
+  environment                   = local.environment
+  jenkins_vpc_id                = "vpc-0f10aee535b0f31f1"
+  eks_vpc_id                    = module.vpc.vpc_id
+  jenkins_route_table_id        = "rtb-065d38878e1422029"
+  eks_private_route_table_id    = module.vpc.private_route_table_id
+  eks_vpc_cidr                  = "10.0.0.0/16"
+  jenkins_private_cidr          = "172.31.21.134/32"
+  eks_cluster_security_group_id = module.eks.cluster_security_group_id
+}
