@@ -45,7 +45,7 @@ pipeline {
                     withSonarQubeEnv('SonarQube') {
                         sh """
                             ${scannerHome}/bin/sonar-scanner \
-                                -Dsonar.projectKey=devops-pulse \
+                                -Dsonar.projectKey=DevOps-Pulse \
                                 -Dsonar.projectName='DevOps Pulse' \
                                 -Dsonar.sources=application \
                                 -Dsonar.tests=application/tests \
