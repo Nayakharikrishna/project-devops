@@ -24,7 +24,7 @@ pipeline {
                 sh '''
                     python3 -m venv .venv
                     .venv/bin/pip install --upgrade pip
-                    .venv/bin/pip install -r application/requirements.txt
+                    .venv/bin/pip install -r application/requirements-dev.txt
                 '''
             }
         }
@@ -33,6 +33,19 @@ pipeline {
             steps {
                 sh '''
                     PYTHONPATH=application .venv/bin/python -m pytest -v application/tests/
+                '''
+            }
+        }
+
+	stage('Trivy Filesystem Scan') {
+            steps {
+                sh '''
+                    trivy fs \
+                        --scanners vuln,misconfig,secret \
+                        --detection-priority comprehensive \
+                        --exit-code 1 \
+                        --severity HIGH,CRITICAL \
+                        .
                 '''
             }
         }
