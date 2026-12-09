@@ -37,3 +37,9 @@ def test_invalid_endpoint():
     assert response.status_code == 404
     assert response.json["error"] == "Not Found"
 
+def test_internal_error():
+    with application.app.test_request_context("/"):
+        response, status = application.internal_error(Exception("Test error"))
+
+    assert status == 500
+    assert response.json["error"] == "Internal Server Error"
