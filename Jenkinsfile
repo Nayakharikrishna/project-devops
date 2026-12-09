@@ -1,0 +1,86 @@
+
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        timeout(time: 15, unit: 'MINUTES')
+    }
+
+    environment {
+        IMAGE_NAME = 'devops-pulse-ci'
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                sh '''
+                    python3 -m venv .venv
+                    .venv/bin/pip install --upgrade pip
+                    .venv/bin/pip install -r application/requirements.txt
+                '''
+            }
+        }
+
+        stage('Unit Tests') {
+            steps {
+                sh '''
+                    PYTHONPATH=application .venv/bin/python -m pytest -v application/tests/
+                '''
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                sh '''
+                    docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} .
+                '''
+            }
+        }
+
+        stage('Container Health Validation') {
+            steps {
+                sh '''
+                    set -eu
+
+                    CONTAINER_NAME="devops-pulse-ci-${BUILD_NUMBER}"
+                    docker run -d --name "$CONTAINER_NAME" \
+                        -p 127.0.0.1::8000 \
+                        "${IMAGE_NAME}:${BUILD_NUMBER}"
+
+                    HOST_PORT=$(docker port "$CONTAINER_NAME" 8000/tcp | sed 's/.*://')
+
+                    for i in $(seq 1 20); do
+                        if curl --fail --silent \
+                            "http://127.0.0.1:${HOST_PORT}/health"; then
+                            echo "Application health check passed"
+                            exit 0
+                        fi
+                        sleep 2
+                    done
+
+                    echo "Application health check failed"
+                    docker logs "$CONTAINER_NAME"
+                    exit 1
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            sh '''
+                CONTAINER_NAME="devops-pulse-ci-${BUILD_NUMBER}"
+                docker rm -f "$CONTAINER_NAME" 2>/dev/null || true
+            '''
+        }
+    }
+}
+
