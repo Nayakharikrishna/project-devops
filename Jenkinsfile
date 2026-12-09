@@ -52,8 +52,8 @@ pipeline {
                                 -Dsonar.projectKey=DevOps-Pulse \
                                 -Dsonar.projectName='DevOps Pulse' \
                                 -Dsonar.sources=application \
-                                -Dsonar.tests=application/tests i\
-				-Dsonar.python.coverage.reportPaths=coverage.xml \
+                                -Dsonar.tests=application/tests \
+                                -Dsonar.python.coverage.reportPaths=coverage.xml \
                                 -Dsonar.exclusions=application/tests/**,**/__pycache__/** \
                                 -Dsonar.sourceEncoding=UTF-8
                         """
