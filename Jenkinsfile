@@ -37,6 +37,26 @@ pipeline {
             }
         }
 
+        stage('SonarQube Analysis') {
+            steps {
+                script {
+                    def scannerHome = tool 'SonarScanner'
+
+                    withSonarQubeEnv('SonarQube') {
+                        sh """
+                            ${scannerHome}/bin/sonar-scanner \
+                                -Dsonar.projectKey=devops-pulse \
+                                -Dsonar.projectName='DevOps Pulse' \
+                                -Dsonar.sources=application \
+                                -Dsonar.tests=application/tests \
+                                -Dsonar.exclusions=application/tests/**,**/__pycache__/** \
+                                -Dsonar.sourceEncoding=UTF-8
+                        """
+                    }
+                }
+            }
+        }
+
 	stage('Trivy Filesystem Scan') {
             steps {
                 sh '''
