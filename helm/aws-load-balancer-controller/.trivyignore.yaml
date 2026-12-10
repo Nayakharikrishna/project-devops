@@ -1,0 +1,10 @@
+misconfigurations:
+  - id: KSV-0056
+    paths:
+      - "**/alb-controller-rendered.yaml"
+    statement: >
+      AWS Load Balancer Controller v2.14.1 requires patch and update
+      permissions on Services and Ingresses for reconciliation and
+      finalizer management. Retaining upstream Helm chart RBAC.
+      Exception restricted to the rendered controller manifest.
+      Review required during controller upgrades.
