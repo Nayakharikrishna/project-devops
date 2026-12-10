@@ -24,8 +24,10 @@ pipeline {
     environment {
         AWS_DEFAULT_REGION = 'us-east-1'
         AWS_ACCOUNT_ID = '447267488472'
+        AWS_PAGER = ''
         ECR_REPOSITORY = 'devops-pulse'
         EKS_CLUSTER_NAME = 'devops-pulse-eks'
+        CD_ROLE_ARN = 'arn:aws:iam::447267488472:role/DevOpsPulseCDRole'
         K8S_NAMESPACE = 'devops-pulse'
         K8S_VERSION = '1.33.0'
         K8S_DIR = 'kubernetes'
@@ -110,9 +112,13 @@ pipeline {
             }
 
             steps {
-                timeout(time: 15, unit: 'MINUTES') {
-                    input message: "Deploy image tag ${params.IMAGE_TAG} to EKS?",
-                          ok: 'Approve Deployment'
+                script {
+                    def digest = readFile('.image-digest').trim()
+
+                    timeout(time: 15, unit: 'MINUTES') {
+                        input message: "Deploy image tag ${params.IMAGE_TAG} with digest ${digest} to EKS?",
+                              ok: 'Approve Deployment'
+                    }
                 }
             }
         }
@@ -125,15 +131,33 @@ pipeline {
             steps {
                 sh '''
                     set -eu
+                    umask 077
+
+                    rm -f "$WORKSPACE/.kubeconfig"
 
                     aws eks update-kubeconfig \
                         --region "$AWS_DEFAULT_REGION" \
                         --name "$EKS_CLUSTER_NAME" \
+                        --assume-role-arn "$CD_ROLE_ARN" \
+                        --role-arn "$CD_ROLE_ARN" \
                         --kubeconfig "$WORKSPACE/.kubeconfig"
 
-                    kubectl \
-                        --kubeconfig "$WORKSPACE/.kubeconfig" \
-                        get namespaces
+                    export KUBECONFIG="$WORKSPACE/.kubeconfig"
+
+                    kubectl config set-context \
+                        --current \
+                        --namespace="$K8S_NAMESPACE"
+
+                    kubectl get deployments \
+                        -n "$K8S_NAMESPACE"
+
+                    kubectl auth can-i create deployments \
+                        -n "$K8S_NAMESPACE"
+
+                    kubectl auth can-i patch deployments \
+                        -n "$K8S_NAMESPACE"
+
+                    echo "Namespace deployment access verified"
                 '''
             }
         }
@@ -148,8 +172,6 @@ pipeline {
                     set -eu
 
                     export KUBECONFIG="$WORKSPACE/.kubeconfig"
-
-                    kubectl apply -f "$K8S_DIR/namespace.yaml"
 
                     EXISTING_DEPLOYMENT=$(kubectl get deployment devops-pulse \
                         -n "$K8S_NAMESPACE" \
@@ -202,19 +224,30 @@ pipeline {
 
                     IMAGE_URI="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com/${ECR_REPOSITORY}@${IMAGE_DIGEST}"
 
+                    rm -rf rendered-manifests
                     mkdir -p rendered-manifests
 
-                    cp "$K8S_DIR"/*.yaml rendered-manifests/
+                    for manifest in deployment hpa pdb; do
+                        cp "$K8S_DIR/$manifest.yaml" rendered-manifests/
+                    done
 
                     sed -i \
                         "s|image: .*:IMAGE_TAG|image: ${IMAGE_URI}|" \
                         rendered-manifests/deployment.yaml
 
+                    if grep -q 'IMAGE_TAG' rendered-manifests/deployment.yaml; then
+                        echo "Image substitution failed"
+                        exit 1
+                    fi
+
                     kubectl apply \
+                        --namespace "$K8S_NAMESPACE" \
                         --dry-run=server \
                         -f rendered-manifests/
 
-                    kubectl apply -f rendered-manifests/
+                    kubectl apply \
+                        --namespace "$K8S_NAMESPACE" \
+                        -f rendered-manifests/
                 '''
             }
         }

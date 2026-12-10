@@ -1,0 +1,13 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: devops-pulse-deployer-binding
+  namespace: devops-pulse
+subjects:
+  - kind: Group
+    name: devops-pulse-deployers
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: devops-pulse-deployer
+  apiGroup: rbac.authorization.k8s.io
