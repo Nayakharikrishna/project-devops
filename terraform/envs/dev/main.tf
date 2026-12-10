@@ -45,10 +45,11 @@ module "iam" {
 module "eks" {
   source = "../../modules/eks"
 
-  cluster_name       = local.cluster_name
-  cluster_role_arn   = module.iam.eks_cluster_role_arn
-  node_role_arn      = module.iam.eks_node_role_arn
-  kubernetes_version = "1.33"
+  cluster_name            = local.cluster_name
+  cluster_role_arn        = module.iam.eks_cluster_role_arn
+  node_role_arn           = module.iam.eks_node_role_arn
+  alb_controller_role_arn = module.iam.alb_controller_role_arn
+  kubernetes_version      = "1.33"
 
   private_subnet_ids = module.vpc.private_subnet_ids
 
