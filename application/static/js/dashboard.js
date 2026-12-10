@@ -382,9 +382,19 @@ async function refreshDashboard() {
     }
 }
 
+function triggerRefresh() {
+    refreshDashboard().catch(() => {
+        setIndicator(
+            "overall-status",
+            "Monitoring Error",
+            "danger"
+        );
+    });
+}
+
 document.getElementById("refresh-button")
-    .addEventListener("click", refreshDashboard);
+    .addEventListener("click", triggerRefresh);
 
-refreshDashboard();
+triggerRefresh();
 
-setInterval(refreshDashboard, REFRESH_INTERVAL);
+setInterval(triggerRefresh, REFRESH_INTERVAL);

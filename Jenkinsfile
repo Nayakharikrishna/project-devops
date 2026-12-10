@@ -25,6 +25,7 @@ pipeline {
                     python3 -m venv .venv
                     .venv/bin/pip install --upgrade pip
                     .venv/bin/pip install -r application/requirements-dev.txt
+                    npm ci --engine-strict
                 '''
             }
         }
@@ -41,6 +42,24 @@ pipeline {
             }
         }
 
+        stage('JavaScript Unit Tests') {
+            steps {
+                sh '''
+                    npm run test:coverage
+                    test -s coverage/lcov.info
+                    grep -Fxq 'SF:application/static/js/dashboard.js' coverage/lcov.info
+                '''
+            }
+        }
+
+        stage('npm Security Audit') {
+            steps {
+                sh '''
+                    npm audit --audit-level=high
+                '''
+            }
+        }
+
         stage('SonarQube Analysis') {
             steps {
                 script {
@@ -52,7 +71,9 @@ pipeline {
                                 -Dsonar.projectKey=DevOps-Pulse \
                                 -Dsonar.projectName='DevOps Pulse' \
                                 -Dsonar.sources=application \
-                                -Dsonar.tests=application/tests \
+                                -Dsonar.tests=application/tests,frontend-tests \
+                                -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info \
+                                -Dsonar.python.version=3.12 \
                                 -Dsonar.python.coverage.reportPaths=coverage.xml \
                                 -Dsonar.exclusions=application/tests/**,**/__pycache__/** \
                                 -Dsonar.sourceEncoding=UTF-8
