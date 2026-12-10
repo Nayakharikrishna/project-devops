@@ -6,6 +6,7 @@ metadata:
   labels:
     app: devops-pulse
 spec:
+  replicas: 2
   revisionHistoryLimit: 5
   selector:
     matchLabels:

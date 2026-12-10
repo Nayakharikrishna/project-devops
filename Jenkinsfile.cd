@@ -227,7 +227,7 @@ pipeline {
                     rm -rf rendered-manifests
                     mkdir -p rendered-manifests
 
-                    for manifest in deployment hpa pdb; do
+                    for manifest in deployment pdb; do
                         cp "$K8S_DIR/$manifest.yaml" rendered-manifests/
                     done
 
@@ -270,7 +270,7 @@ pipeline {
                         "devops-pulse" \
                         "$PREVIOUS_REVISION"
 
-                    kubectl get pods,svc,ingress,hpa,pdb \
+                    kubectl get pods,svc,ingress,pdb \
                         -n "$K8S_NAMESPACE"
                 '''
             }
