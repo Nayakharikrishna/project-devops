@@ -4,7 +4,7 @@ set -euo pipefail
 umask 077
 
 AWS_REGION="us-east-1"
-CHART_VERSION="1.14.1"
+CHART_VERSION="3.7.1"
 ADMIN_ROLE_ARN="arn:aws:iam::447267488472:role/DevOpsPulseTerraformRole"
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

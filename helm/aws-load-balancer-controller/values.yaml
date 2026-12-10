@@ -1,5 +1,4 @@
 clusterName: devops-pulse-eks
-
 region: us-east-1
 
 replicaCount: 2
@@ -19,5 +18,6 @@ resources:
 enableShield: false
 enableWaf: false
 enableWafv2: false
-
 enableServiceMutatorWebhook: false
+enableBackendSecurityGroup: false
+enableManageBackendSecurityGroupRules: false
