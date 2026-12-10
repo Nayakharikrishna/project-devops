@@ -29,7 +29,7 @@ pipeline {
         EKS_CLUSTER_NAME = 'devops-pulse-eks'
         CD_ROLE_ARN = 'arn:aws:iam::447267488472:role/DevOpsPulseCDRole'
         K8S_NAMESPACE = 'devops-pulse'
-        K8S_VERSION = '1.33.0'
+        K8S_VERSION = '1.36.0'
         K8S_DIR = 'kubernetes'
     }
 

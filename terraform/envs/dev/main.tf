@@ -49,7 +49,7 @@ module "eks" {
   cluster_role_arn        = module.iam.eks_cluster_role_arn
   node_role_arn           = module.iam.eks_node_role_arn
   alb_controller_role_arn = module.iam.alb_controller_role_arn
-  kubernetes_version      = "1.33"
+  kubernetes_version      = "1.36"
 
   private_subnet_ids = module.vpc.private_subnet_ids
 
