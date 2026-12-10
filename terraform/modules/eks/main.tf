@@ -31,7 +31,7 @@ resource "aws_eks_node_group" "main" {
   node_role_arn   = var.node_role_arn
   subnet_ids      = var.private_subnet_ids
 
-  instance_types = ["t3.medium"]
+  instance_types = ["m7i-flex.large"]
   capacity_type  = "ON_DEMAND"
   disk_size      = 30
 
