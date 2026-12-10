@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="DevOps Pulse Application Operations Dashboard">
+    <title>{{ application }} | Operations Dashboard</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <script defer
+            src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</head>
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        <span class="brand-icon" aria-hidden="true">&#9889;</span>
+        <div>
+            <h1>{{ application }}</h1>
+            <p>Application Operations Dashboard</p>
+        </div>
+    </div>
+    <span class="version">v{{ version }}</span>
+</header>
+
+<main class="container">
+
+    <section class="hero">
+        <div>
+            <p class="eyebrow">APPLICATION OBSERVABILITY</p>
+            <h2>Operations Overview</h2>
+            <p class="muted">
+                Live application health and API availability.
+            </p>
+        </div>
+        <div class="refresh-controls">
+            <span id="overall-status" class="status pending"
+                  role="status">Checking...</span>
+            <button id="refresh-button" type="button">
+                Refresh Now
+            </button>
+        </div>
+    </section>
+
+    <section class="metrics-grid" aria-label="Application metrics">
+
+        <article class="metric-card">
+            <p class="metric-label">Application Health</p>
+            <h3 id="health-value">--</h3>
+            <p class="muted">Liveness endpoint</p>
+        </article>
+
+        <article class="metric-card">
+            <p class="metric-label">Readiness</p>
+            <h3 id="readiness-value">--</h3>
+            <p class="muted">Traffic readiness</p>
+        </article>
+
+        <article class="metric-card">
+            <p class="metric-label">Environment</p>
+            <h3 id="environment-value">--</h3>
+            <p class="muted">Application configuration</p>
+        </article>
+
+        <article class="metric-card">
+            <p class="metric-label">Health API Latency</p>
+            <h3 id="latency-value">--</h3>
+            <p class="muted">Browser-side measurement</p>
+        </article>
+
+    </section>
+
+    <section class="details-grid">
+
+        <article class="panel">
+            <div class="panel-header">
+                <h2>API Response Time</h2>
+                <span class="muted">Milliseconds</span>
+            </div>
+
+            <canvas id="latency-chart"
+                    width="700"
+                    height="240"
+                    role="img"
+                    aria-label="Recent health API response times">
+                Response time chart.
+            </canvas>
+
+            <p id="chart-summary" class="muted">
+                Waiting for live measurements.
+            </p>
+        </article>
+
+        <article class="panel">
+            <div class="panel-header">
+                <h2>Runtime Information</h2>
+            </div>
+
+            <dl class="runtime-list">
+                <dt>Application</dt>
+                <dd id="application-name">--</dd>
+
+                <dt>Application Version</dt>
+                <dd id="application-version">--</dd>
+
+                <dt>Python Runtime</dt>
+                <dd id="python-version">--</dd>
+
+                <dt>Serving Pod</dt>
+                <dd id="pod-hostname">--</dd>
+
+                <dt>API Operational Status</dt>
+                <dd id="operational-value">--</dd>
+
+                <dt>Health Timestamp (UTC)</dt>
+                <dd id="health-timestamp">--</dd>
+            </dl>
+        </article>
+
+    </section>
+
+    <section class="panel endpoint-panel">
+
+        <div class="panel-header">
+            <h2>API Endpoint Monitor</h2>
+            <span class="muted">Live HTTP checks</span>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Method</th>
+                        <th scope="col">Endpoint</th>
+                        <th scope="col">Purpose</th>
+                        <th scope="col">HTTP Status</th>
+                        <th scope="col">Latency</th>
+                        <th scope="col">Result</th>
+                    </tr>
+                </thead>
+                <tbody id="endpoint-results">
+                    <tr>
+                        <td colspan="6">
+                            Waiting for API checks...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Monitoring Session</h2>
+        </div>
+
+        <div class="session-grid">
+            <div>
+                <p class="muted">Successful Checks</p>
+                <h3 id="successful-checks">0</h3>
+            </div>
+
+            <div>
+                <p class="muted">Failed Checks</p>
+                <h3 id="failed-checks">0</h3>
+            </div>
+
+            <div>
+                <p class="muted">Session Success Rate</p>
+                <h3 id="success-rate">--</h3>
+            </div>
+
+            <div>
+                <p class="muted">Refresh Interval</p>
+                <h3>15 seconds</h3>
+            </div>
+        </div>
+
+        <p class="muted">
+            Statistics are collected during the current browser session.
+        </p>
+    </section>
+
+    <footer>
+        <p>
+            DevOps Pulse | Python Flask | AWS EKS | Jenkins CI/CD
+        </p>
+        <p>
+            Last refreshed:
+            <span id="last-updated">Not yet refreshed</span>
+        </p>
+    </footer>
+
+</main>
+</body>
+</html>

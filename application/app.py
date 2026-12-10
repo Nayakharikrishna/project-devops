@@ -1,5 +1,4 @@
-
-from flask import Flask, jsonify
+from flask import Flask, jsonify, render_template
 from datetime import datetime, timezone
 import os
 import platform
@@ -7,7 +6,7 @@ import platform
 app = Flask(__name__)
 
 APP_NAME = "DevOps Pulse"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 ENVIRONMENT = os.getenv("APP_ENV", "development")
 
 
@@ -19,6 +18,15 @@ def home():
         "message": "Welcome to DevOps Pulse!",
         "status": "running"
     }), 200
+
+
+@app.route("/dashboard", methods=["GET"])
+def dashboard():
+    return render_template(
+        "dashboard.html",
+        application=APP_NAME,
+        version=APP_VERSION
+    )
 
 
 @app.route("/health", methods=["GET"])
@@ -82,4 +90,3 @@ if __name__ == "__main__":  # pragma: no cover
         port=int(os.getenv("PORT", 5000)),
         debug=False
     )
-
