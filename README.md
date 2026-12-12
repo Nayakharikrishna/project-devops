@@ -264,6 +264,6 @@ The DevOps Pulse dashboard provides real-time
 application health, readiness, API latency,
 runtime information and endpoint monitoring.
 
-### Operations Overview<img width="1873" height="897" alt="dashboard-api-monitor" src="https://github.com/user-attachments/assets/f705be11-e713-4bd1-8cae-93be55753ed9" />
+### Operations Overview
 <img width="1887" height="898" alt="dashboard-overview" src="https://github.com/user-attachments/assets/03037ef5-bd01-4219-a61f-ad132abde7b6" />
-
+<img width="1873" height="897" alt="dashboard-api-monitor" src="https://github.com/user-attachments/assets/f705be11-e713-4bd1-8cae-93be55753ed9" />
