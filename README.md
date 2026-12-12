@@ -255,7 +255,7 @@ The project was implemented and validated in a real AWS lab. Further production 
 
 ## 🖥️ Live Application Dashboard
 
-Actual screenshots captured from the deployed **DevOps Pulse v1.1.0** application on Amazon EKS on December 10, 2026.
+Actual screenshots captured from the deployed **DevOps Pulse v1.1.0** application on Amazon EKS
 
 
 ## 🖥️ Application Dashboard
