@@ -257,20 +257,6 @@ The project was implemented and validated in a real AWS lab. Further production 
 
 Actual screenshots captured from the deployed **DevOps Pulse v1.1.0** application on Amazon EKS on December 10, 2026.
 
-### Operations Overview
-
-Application health, readiness, latency history and runtime information.
-
-
-<!-- Maintainer: upload the original screenshot at this path, or replace the link with a GitHub-hosted attachment URL. -->
-
-### API Endpoint Monitor
-
-Live status and response latency for all five API endpoints, with browser-session success metrics and automatic refresh.
-
-
-<!-- Maintainer: upload the original screenshot at this path, or replace the link with a GitHub-hosted attachment URL. -->
----
 
 ## 🖥️ Application Dashboard
 
